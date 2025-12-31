@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Dash Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        canvas { touch-action: none; }
+        .neon-text { text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-slate-900 rounded-3xl p-6 border border-slate-800 shadow-2xl relative overflow-hidden">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sky-400"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                <h1 class="text-2xl font-black tracking-tighter uppercase italic neon-text">Neon Dash</h1>
+            </div>
+            <div class="flex gap-4">
+                <div class="text-right">
+                    <p class="text-[10px] uppercase text-slate-500 font-bold">Best</p>
+                    <p id="highScore" class="text-xl font-mono text-amber-400 leading-tight">0</p>
+                </div>
+                <div class="text-right border-l border-slate-700 pl-4">
+                    <p class="text-[10px] uppercase text-slate-500 font-bold">Score</p>
+                    <p id="currentScore" class="text-xl font-mono text-sky-400 leading-tight">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="relative rounded-2xl overflow-hidden border-2 border-slate-800 bg-slate-950 aspect-[2/3] w-full">
+            <canvas id="gameCanvas" width="400" height="600" class="w-full h-full block"></canvas>
+
+            <!-- Start Screen -->
+            <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-sm p-6 text-center">
+                <div class="mb-6 bg-sky-500/20 p-4 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="currentColor" class="text-sky-400"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </div>
+                <h2 class="text-3xl font-bold mb-2">Ready?</h2>
+                <p class="text-slate-400 mb-8 text-sm">Dodge the neon bars using arrow keys or buttons below.</p>
+                <button onclick="startGame()" class="w-full py-4 bg-sky-500 hover:bg-sky-400 text-white rounded-xl font-bold transition-all shadow-lg shadow-sky-500/20 active:scale-95">
+                    START GAME
+                </button>
+            </div>
+
+            <!-- Game Over Screen -->
+            <div id="gameOverScreen" class="absolute inset-0 hidden flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md p-6 text-center">
+                <div id="trophyContainer" class="mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-500"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </div>
+                <h2 id="gameOverTitle" class="text-4xl font-black mb-1 uppercase italic text-white">Game Over</h2>
+                <div class="my-4 bg-white/5 p-4 rounded-2xl border border-white/10 w-full">
+                    <p class="text-slate-400 text-xs uppercase font-bold mb-1">Final Score</p>
+                    <p id="finalScore" class="text-4xl font-mono font-bold text-white">0</p>
+                </div>
+                <button onclick="startGame()" class="w-full py-4 bg-sky-500 text-white rounded-xl font-bold transition-all hover:bg-sky-400 flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-sky-500/20">
+                    PLAY AGAIN
+                </button>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-8 grid grid-cols-2 gap-4">
+            <button 
+                onmousedown="keys.left = true" onmouseup="keys.left = false" onmouseleave="keys.left = false"
+                ontouchstart="event.preventDefault(); keys.left = true" ontouchend="keys.left = false"
+                class="h-20 bg-slate-800 rounded-2xl flex items-center justify-center active:bg-sky-500/50 transition-colors border-b-4 border-slate-950">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </button>
+            <button 
+                onmousedown="keys.right = true" onmouseup="keys.right = false" onmouseleave="keys.right = false"
+                ontouchstart="event.preventDefault(); keys.right = true" ontouchend="keys.right = false"
+                class="h-20 bg-slate-800 rounded-2xl flex items-center justify-center active:bg-sky-500/50 transition-colors border-b-4 border-slate-950">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+        </div>
+
+        <p class="text-center mt-6 text-slate-600 text-[10px] uppercase font-bold tracking-widest">
+            Single-file HTML • Vanilla JS • High Score Saved
+        </p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const currentScoreEl = document.getElementById('currentScore');
+        const highScoreEl = document.getElementById('highScore');
+        const finalScoreEl = document.getElementById('finalScore');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+
+        let score = 0;
+        let highScore = localStorage.getItem('neonDash_v2_highScore') || 0;
+        highScoreEl.innerText = highScore;
+
+        let gameActive = false;
+        let player = { x: 185, y: 540, size: 30 };
+        let obstacles = [];
+        let frameCount = 0;
+        let keys = { left: false, right: false };
+
+        // Keyboard setup
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') keys.left = true;
+            if (e.key === 'ArrowRight') keys.right = true;
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+        });
+
+        function startGame() {
+            score = 0;
+            currentScoreEl.innerText = '0';
+            player.x = 185;
+            obstacles = [];
+            frameCount = 0;
+            gameActive = true;
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameActive = false;
+            finalScoreEl.innerText = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('neonDash_v2_highScore', highScore);
+                highScoreEl.innerText = highScore;
+                gameOverTitle.innerText = "New Record!";
+                gameOverTitle.classList.add('text-amber-400');
+            } else {
+                gameOverTitle.innerText = "Game Over";
+                gameOverTitle.classList.remove('text-amber-400');
+            }
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // Logic
+            if (keys.left && player.x > 0) player.x -= 7;
+            if (keys.right && player.x < 400 - player.size) player.x += 7;
+
+            frameCount++;
+            const spawnRate = Math.max(20, 60 - Math.floor(score / 5));
+            if (frameCount % spawnRate === 0) {
+                const width = Math.random() * 100 + 40;
+                obstacles.push({
+                    x: Math.random() * (400 - width),
+                    y: -20,
+                    width: width,
+                    height: 20,
+                    color: `hsl(${Math.random() * 360}, 70%, 60%)`
+                });
+            }
+
+            obstacles.forEach((obs, i) => {
+                obs.y += 5 + (score / 20);
+                
+                // Collision
+                if (player.x < obs.x + obs.width && player.x + player.size > obs.x &&
+                    player.y < obs.y + obs.height && player.y + player.size > obs.y) {
+                    endGame();
+                }
+
+                if (obs.y > 600) {
+                    obstacles.splice(i, 1);
+                    score++;
+                    currentScoreEl.innerText = score;
+                }
+            });
+
+            // Drawing
+            ctx.clearRect(0, 0, 400, 600);
+            
+            // Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for(let i=0; i<400; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i, 600); ctx.stroke(); }
+            for(let i=0; i<600; i+=40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(400, i); ctx.stroke(); }
+
+            // Player
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#38bdf8';
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // Obstacles
+            ctx.shadowBlur = 10;
+            obstacles.forEach(obs => {
+                ctx.shadowColor = obs.color;
+                ctx.fillStyle = obs.color;
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
